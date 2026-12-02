@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
+<html lang="en" data-mp-gathering-paused="false"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Guild Dashboard</title>
     <!-- SheetJS for Excel Export -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
     <style>
         :root {
             --bg-color: #000000;
@@ -267,7 +266,7 @@
 <body>
 
     <!-- Password Protection Overlay -->
-    <div id="authOverlay">
+    <div id="authOverlay" style="display: none;">
         <div class="auth-card">
             <h2>Enter Password</h2>
             <input type="password" id="passwordInput" placeholder="Password...">
@@ -277,13 +276,13 @@
     </div>
 
     <!-- Main Dashboard Container -->
-    <div id="mainContent">
+    <div id="mainContent" style="display: block;">
         <h1>Guild Data Extractor</h1>
         
         <div class="controls">
             <div>
                 <label class="file-upload-label">
-                    <input type="file" id="jsonFileInput" multiple accept=".json,.txt,.html">
+                    <input type="file" id="jsonFileInput" multiple="" accept=".json,.txt,.html">
                     Upload JSON File(s)
                 </label>
             </div>
@@ -621,230 +620,4 @@
                     let valB = b[currentSortColumn];
                     if (typeof valA === 'string') {
                         valA = valA.toLowerCase();
-                        valB = valB.toLowerCase();
-                    }
-                    if (valA < valB) return currentSortDirection === 'asc' ? -1 : 1;
-                    if (valA > valB) return currentSortDirection === 'asc' ? 1 : -1;
-                    return 0;
-                });
-            } else {
-                dataList.sort((a, b) => b.totalPower - a.totalPower);
-            }
-
-            const tbody = document.getElementById('tableBody');
-            tbody.innerHTML = '';
-
-            dataList.forEach(item => {
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td><strong>${item.name}</strong></td>
-                    <td>${formatNum(item.totalPower)}</td>
-                    <td>${formatNum(item.deployed)}</td>
-                    <td>${formatNum(item.elx)}</td>
-                    <td>${formatNum(item.estRem)}</td>
-                    <td>${formatNum(item.snipers)}</td>
-                    <td>${formatNum(item.locked)}</td>
-                    <td>${formatNum(item.nextMap)}</td>
-                `;
-                tbody.appendChild(tr);
-            });
-            updateHeaderStyles();
-        }
-
-        function sortMasterTable(column) {
-            if (currentSortColumn === column) {
-                currentSortDirection = currentSortDirection === 'asc' ? 'desc' : 'asc';
-            } else {
-                currentSortColumn = column;
-                currentSortDirection = 'asc';
-            }
-            populateMasterTableBody();
-        }
-
-        function renderGuildView(index) {
-            activeViewType = 'guild';
-            activeGuildIndex = index;
-            const g = parsedGuilds[index];
-            document.getElementById('viewTitleDisplay').innerText = `${g.guildInfo.name} - RANK #${g.guildInfo.rank}`;
-
-            const totalMembers = g.members.length;
-            const totalPower = g.guildInfo.totalPower || 0;
-            const deployedPower = g.members.reduce((sum, m) => sum + m.deployed, 0);
-            const estRemainingPower = g.members.filter(m => m.deployed < 100000).reduce((sum, m) => sum + m.power, 0);
-            const totalElixir = g.members.reduce((sum, m) => sum + m.elixirSpent, 0);
-            const lockedPower = g.members.filter(m => m.isLocked).reduce((sum, m) => sum + m.power, 0);
-            
-            const prevPowers = g.guildInfo.prevSummaryPower || [];
-            const p1 = prevPowers[0] || 0;
-            const p2 = prevPowers[1] || 0;
-            const nextMapVal = Math.round((totalPower + p1 + p2) / 3);
-
-            document.getElementById('summaryCards').innerHTML = `
-                <div class="card"><div class="card-title">Total Members</div><div class="card-value">${totalMembers}</div></div>
-                <div class="card"><div class="card-title">Total Power</div><div class="card-value">${formatNum(totalPower)}</div></div>
-                <div class="card"><div class="card-title">Deployed Power</div><div class="card-value">${formatNum(deployedPower)}</div></div>
-                <div class="card"><div class="card-title">Est. Remaining Power</div><div class="card-value">${formatNum(estRemainingPower)}</div></div>
-                <div class="card"><div class="card-title">Total Elixir Spent</div><div class="card-value">${formatNum(totalElixir)}</div></div>
-                <div class="card"><div class="card-title">Locked Power</div><div class="card-value">${formatNum(lockedPower)}</div></div>
-                <div class="card"><div class="card-title">Next Week Map</div><div class="card-value">${formatNum(nextMapVal)}</div></div>
-            `;
-
-            document.getElementById('tableTitle').innerText = 'Guild Members';
-            document.getElementById('tableHead').innerHTML = `
-                <tr>
-                    <th>#</th>
-                    <th onclick="sortGuildTable('name')">Name</th>
-                    <th onclick="sortGuildTable('country')">Country</th>
-                    <th onclick="sortGuildTable('role')">Role</th>
-                    <th onclick="sortGuildTable('power')">Power</th>
-                    <th onclick="sortGuildTable('deployed')">Deployed</th>
-                    <th onclick="sortGuildTable('elixirSpent')">Elixir Spent</th>
-                    <th onclick="sortGuildTable('lastVisit')">Last Signed On</th>
-                </tr>
-            `;
-
-            populateGuildTableBody();
-        }
-
-        function populateGuildTableBody() {
-            const g = parsedGuilds[activeGuildIndex];
-            let membersCopy = [...g.members];
-
-            if (currentSortColumn) {
-                membersCopy.sort((a, b) => {
-                    let valA = a[currentSortColumn];
-                    let valB = b[currentSortColumn];
-                    if (typeof valA === 'string') {
-                        valA = valA.toLowerCase();
-                        valB = valB.toLowerCase();
-                    }
-                    if (valA < valB) return currentSortDirection === 'asc' ? -1 : 1;
-                    if (valA > valB) return currentSortDirection === 'asc' ? 1 : -1;
-                    return 0;
-                });
-            } else {
-                membersCopy.sort((a, b) => b.deployed - a.deployed);
-            }
-
-            const tbody = document.getElementById('tableBody');
-            tbody.innerHTML = '';
-
-            membersCopy.forEach((m, idx) => {
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td>${idx + 1}</td>
-                    <td><strong>${m.name}</strong></td>
-                    <td>${m.country}</td>
-                    <td><span class="role-badge role-${m.role}">${m.role}</span></td>
-                    <td>${formatNum(m.power)}</td>
-                    <td>${formatNum(m.deployed)}</td>
-                    <td>${formatNum(m.elixirSpent)}</td>
-                    <td>${formatRelativeTime(m.lastVisit)}</td>
-                `;
-                tbody.appendChild(tr);
-            });
-            updateHeaderStyles();
-        }
-
-        function sortGuildTable(column) {
-            if (currentSortColumn === column) {
-                currentSortDirection = currentSortDirection === 'asc' ? 'desc' : 'asc';
-            } else {
-                currentSortColumn = column;
-                currentSortDirection = 'asc';
-            }
-            populateGuildTableBody();
-        }
-
-        function updateHeaderStyles() {
-            const headers = document.querySelectorAll('#tableHead th');
-            headers.forEach(th => {
-                th.classList.remove('sort-asc', 'sort-desc');
-                if (currentSortColumn && th.getAttribute('onclick') && th.getAttribute('onclick').includes(currentSortColumn)) {
-                    th.classList.add(currentSortDirection === 'asc' ? 'sort-asc' : 'sort-desc');
-                }
-            });
-        }
-
-        document.getElementById('exportExcelBtn').addEventListener('click', function() {
-            if (parsedGuilds.length === 0) {
-                alert("No data available to export.");
-                return;
-            }
-
-            try {
-                const wb = XLSX.utils.book_new();
-                const usedSheetNames = new Set();
-                const now = new Date();
-
-                const masterData = parsedGuilds.map(g => {
-                    const tPower = g.guildInfo.totalPower || 0;
-                    const estRem = g.members.filter(m => m.deployed < 100000).reduce((sum, m) => sum + m.power, 0);
-                    const snipers = g.members.filter(m => {
-                        if (m.deployed >= 100000) return false;
-                        if (!m.lastVisit || m.lastVisit === 'Unknown') return false;
-                        const visitDate = new Date(m.lastVisit);
-                        if (isNaN(visitDate.getTime())) return false;
-                        return (now - visitDate) <= (30 * 60 * 1000);
-                    }).reduce((sum, m) => sum + m.power, 0);
-
-                    const elx = g.members.reduce((sum, m) => sum + m.elixirSpent, 0);
-                    const prevPowers = g.guildInfo.prevSummaryPower || [];
-                    const p1 = prevPowers[0] || 0;
-                    const p2 = prevPowers[1] || 0;
-                    
-                    const nextMap = Math.round((tPower + p1 + p2) / 3);
-
-                    return {
-                        "Guild Name": g.guildInfo.name,
-                        "Total Power": tPower,
-                        "Deployed Power": g.members.reduce((sum, m) => sum + m.deployed, 0),
-                        "Total Elixir Spent": elx,
-                        "Est Remaining Power": estRem,
-                        "Snipers": snipers,
-                        "Locked Power": g.members.filter(m => m.isLocked).reduce((sum, m) => sum + m.power, 0),
-                        "Next Map": nextMap
-                    };
-                });
-                const wsMaster = XLSX.utils.json_to_sheet(masterData);
-                XLSX.utils.book_append_sheet(wb, wsMaster, "Master Summary");
-                usedSheetNames.add("Master Summary");
-
-                parsedGuilds.forEach((g) => {
-                    const guildData = g.members.map((m, index) => ({
-                        "#": index + 1,
-                        "Name": m.name,
-                        "Country": m.country,
-                        "Role": m.role,
-                        "Power": m.power,
-                        "Deployed": m.deployed,
-                        "Elixir Spent": m.elixirSpent,
-                        "Last Signed On": formatRelativeTime(m.lastVisit),
-                        "Locked Status": m.isLocked ? "Locked" : "Active"
-                    }));
-                    
-                    let safeSheetName = g.guildInfo.name.substring(0, 31).replace(/[\\/?*\[\]:]/g, '').trim();
-                    if(safeSheetName === "") safeSheetName = "Unknown Guild";
-
-                    let finalSheetName = safeSheetName;
-                    let counter = 1;
-                    while (usedSheetNames.has(finalSheetName)) {
-                        let suffix = ` (${counter})`;
-                        finalSheetName = safeSheetName.substring(0, 31 - suffix.length) + suffix;
-                        counter++;
-                    }
-                    usedSheetNames.add(finalSheetName);
-
-                    const wsGuild = XLSX.utils.json_to_sheet(guildData);
-                    XLSX.utils.book_append_sheet(wb, wsGuild, finalSheetName);
-                });
-                
-                XLSX.writeFile(wb, "Guild_Dashboard_Export.xlsx");
-            } catch (err) {
-                console.error("Export Error:", err);
-                alert("An error occurred while trying to create the Excel file: " + err.message);
-            }
-        });
-    </script>
-</body>
-</html>
+                        val
